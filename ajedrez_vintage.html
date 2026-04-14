@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:transparent;display:flex;justify-content:center;align-items:center;min-height:100vh}
+#cc{position:relative;width:580px;height:579px}
+#bi{position:absolute;top:0;left:0;width:100%;height:100%;user-select:none;pointer-events:none}
+#sl{position:absolute;left:21.09px;top:19.58px;width:540.08px;height:540.08px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
+.sq{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sq.lm::after{content:'';position:absolute;width:30%;height:30%;background:rgba(0,0,0,0.18);border-radius:50%;pointer-events:none}
+.sq.lc{box-shadow:inset 0 0 0 4px rgba(0,0,0,0.2)}
+.sq.chk{background:rgba(210,45,25,0.42)!important}
+.pi{width:86%;height:86%;object-fit:contain;user-select:none;pointer-events:none;display:block}
+</style>
+</head>
+<body>
+<div id="cc">
+  <img id="bi" src="https://freight.cargo.site/t/original/i/F2888783530824266829888252422174/tablero2.gif" alt="">
+  <div id="sl"></div>
+</div>
+<script>
+const IMGS = {
+  wK: "https://freight.cargo.site/t/original/i/F2888783530787373341740833318942/reyblanco.gif",
+  bK: "https://freight.cargo.site/t/original/i/Z2888783530805820085814542870558/reynegro.gif",
+  wQ: "https://freight.cargo.site/t/original/i/M2888783530713586365445995112478/damablanca.gif",
+  bQ: "https://freight.cargo.site/t/original/i/R2888783530732033109519704664094/damanegra.gif",
+  wR: "https://freight.cargo.site/t/original/i/D2888783530842713573961961973790/torreblanca.gif",
+  bR: "https://freight.cargo.site/t/original/i/X2888783530861160318035671525406/torrenegra.gif",
+  wB: "https://freight.cargo.site/t/original/i/Y2888783530639799389151156906014/alfilblanco.gif",
+  bB: "https://freight.cargo.site/t/original/i/L2888783530658246133224866457630/alfilnegro.gif",
+  wN: "https://freight.cargo.site/t/original/i/A2888783530676692877298576009246/caballoblanco.gif",
+  bN: "https://freight.cargo.site/t/original/i/F2888783530695139621372285560862/caballonegro.gif",
+  wP: "https://freight.cargo.site/t/original/i/D2888783530750479853593414215710/peonblanco.gif",
+  bP: "https://freight.cargo.site/t/original/i/A2888783530768926597667123767326/peonnegro.gif"
+};
+
+const START=['bR','bN','bB','bQ','bK','bB','bN','bR','bP','bP','bP','bP','bP','bP','bP','bP',null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'wP','wP','wP','wP','wP','wP','wP','wP','wR','wN','wB','wQ','wK','wB','wN','wR'];
+let board,turn,sel,legal,cas,ep;
+function init(){board=[...START];turn='w';sel=null;legal=[];cas={wK:1,wQR:1,wKR:1,bK:1,bQR:1,bKR:1};ep=null;render()}
+const col=p=>p?p[0]:null,pt=p=>p?p[1]:null,idx=(r,c)=>r*8+c,rc=i=>[Math.floor(i/8),i%8];
+function mkImg(k){const i=document.createElement('img');i.className='pi';i.src=IMGS[k];return i}
+function rawMoves(i,b,e2){
+  const p=b[i];if(!p)return[];
+  const cl=col(p),tp=pt(p),[r,c]=rc(i),mv=[];
+  const add=(r2,c2,ex)=>{if(r2>=0&&r2<8&&c2>=0&&c2<8)mv.push({to:idx(r2,c2),...(ex||{})})};
+  if(tp==='P'){const dir=cl==='w'?-1:1,sr=cl==='w'?6:1;
+    if(!b[idx(r+dir,c)]){add(r+dir,c);if(r===sr&&!b[idx(r+dir*2,c)])add(r+dir*2,c,{p2:1})}
+    for(const dc of[-1,1]){const tr=r+dir,tc=c+dc;if(tr>=0&&tr<8&&tc>=0&&tc<8){
+      if(b[idx(tr,tc)]&&col(b[idx(tr,tc)])!==cl)add(tr,tc);
+      if(e2!==null&&idx(tr,tc)===e2)add(tr,tc,{ep:1})}}}
+  else if(tp==='N'){for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(!b[idx(r+dr,c+dc)]||col(b[idx(r+dr,c+dc)])!==cl)add(r+dr,c+dc)}
+  else if(tp==='K'){for(const[dr,dc]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])if(!b[idx(r+dr,c+dc)]||col(b[idx(r+dr,c+dc)])!==cl)add(r+dr,c+dc);
+    if(cl==='w'&&r===7&&c===4){if(cas.wKR&&!b[idx(7,5)]&&!b[idx(7,6)])add(7,6,{cs:'wK'});if(cas.wQR&&!b[idx(7,3)]&&!b[idx(7,2)]&&!b[idx(7,1)])add(7,2,{cs:'wQ'})}
+    if(cl==='b'&&r===0&&c===4){if(cas.bKR&&!b[idx(0,5)]&&!b[idx(0,6)])add(0,6,{cs:'bK'});if(cas.bQR&&!b[idx(0,3)]&&!b[idx(0,2)]&&!b[idx(0,1)])add(0,2,{cs:'bQ'})}}
+  else{const D={B:[[-1,-1],[-1,1],[1,-1],[1,1]],R:[[-1,0],[1,0],[0,-1],[0,1]],Q:[[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]};
+    for(const[dr,dc]of D[tp]){let nr=r+dr,nc=c+dc;while(nr>=0&&nr<8&&nc>=0&&nc<8){if(b[idx(nr,nc)]){if(col(b[idx(nr,nc)])!==cl)mv.push({to:idx(nr,nc)});break}mv.push({to:idx(nr,nc)});nr+=dr;nc+=dc}}}
+  return mv}
+function isAtt(sq,by,b){for(let i=0;i<64;i++)if(b[i]&&col(b[i])===by&&rawMoves(i,b,null).some(m=>m.to===sq))return true;return false}
+const ks=(cl,b)=>b.findIndex(p=>p===cl+'K');
+function applyMove(b,from,m,e2,c2){
+  const nb=[...b],p=nb[from],cl=col(p);let ne=null,nc={...c2};
+  if(m.ep){const[,tc]=rc(m.to);nb[idx(rc(from)[0],tc)]=null;nb[from]=null;nb[m.to]=p}
+  else{nb[m.to]=p;nb[from]=null}
+  if(m.p2){const[tr,tc]=rc(m.to);ne=idx((rc(from)[0]+tr)/2,tc)}
+  if(m.cs){if(m.cs==='wK'){nb[idx(7,5)]=nb[idx(7,7)];nb[idx(7,7)]=null}if(m.cs==='wQ'){nb[idx(7,3)]=nb[idx(7,0)];nb[idx(7,0)]=null}if(m.cs==='bK'){nb[idx(0,5)]=nb[idx(0,7)];nb[idx(0,7)]=null}if(m.cs==='bQ'){nb[idx(0,3)]=nb[idx(0,0)];nb[idx(0,0)]=null}}
+  if(p==='wK'){nc.wK=nc.wKR=nc.wQR=0}if(p==='bK'){nc.bK=nc.bKR=nc.bQR=0}
+  if(from===idx(7,0)||m.to===idx(7,0))nc.wQR=0;if(from===idx(7,7)||m.to===idx(7,7))nc.wKR=0;
+  if(from===idx(0,0)||m.to===idx(0,0))nc.bQR=0;if(from===idx(0,7)||m.to===idx(0,7))nc.bKR=0;
+  return{board:nb,ep:ne,cas:nc}}
+function getLegal(from,b,e2,c2){const p=b[from];if(!p)return[];const cl=col(p);
+  return rawMoves(from,b,e2).filter(m=>{
+    if(m.cs){const opp=cl==='w'?'b':'w';if(isAtt(from,opp,b))return false;if(isAtt(m.cs.endsWith('K')?from+1:from-1,opp,b))return false}
+    const{board:nb}=applyMove(b,from,m,e2,c2);return!isAtt(ks(cl,nb),cl==='w'?'b':'w',nb)})}
+function hasLegal(cl,b,e2,c2){for(let i=0;i<64;i++)if(b[i]&&col(b[i])===cl&&getLegal(i,b,e2,c2).length>0)return true;return false}
+function render(){
+  const layer=document.getElementById('sl');layer.innerHTML='';
+  const chk=isAtt(ks(turn,board),turn==='w'?'b':'w',board),kSq=chk?ks(turn,board):-1;
+  for(let i=0;i<64;i++){
+    const sq=document.createElement('div');sq.className='sq';
+    if(i===kSq)sq.classList.add('chk');
+    if(sel!==null&&legal.some(m=>m.to===i))sq.classList.add(board[i]?'lc':'lm');
+    if(board[i])sq.appendChild(mkImg(board[i]));
+    sq.addEventListener('click',()=>click(i));layer.appendChild(sq)}}
+function click(i){
+  if(sel===null){if(!board[i]||col(board[i])!==turn)return;const mv=getLegal(i,board,ep,cas);if(!mv.length)return;sel=i;legal=mv}
+  else{const mv=legal.find(m=>m.to===i);if(mv){doMove(sel,mv);return}
+    if(board[i]&&col(board[i])===turn){sel=i;legal=getLegal(i,board,ep,cas)}else{sel=null;legal=[]}}render()}
+function doMove(from,m){
+  const p=board[from];const{board:nb,ep:ne,cas:nc}=applyMove(board,from,m,ep,cas);const[tr]=rc(m.to);
+  if(pt(p)==='P'&&(tr===0||tr===7)){board=nb;ep=ne;cas=nc;sel=null;legal=[];render();promote(m.to,col(p));return}
+  board=nb;ep=ne;cas=nc;sel=null;legal=[];turn=turn==='w'?'b':'w';check()}
+function check(){
+  const chk=isAtt(ks(turn,board),turn==='w'?'b':'w',board);
+  if(!hasLegal(turn,board,ep,cas)){render();setTimeout(()=>alert(chk?(turn==='w'?'Negras':'Blancas')+' ganan — jaque mate':'Tablas por ahogado'),80);document.getElementById('sl').style.pointerEvents='none';return}render()}
+function promote(sq,cl){
+  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:99';
+  const box=document.createElement('div');box.style.cssText='background:#f2ede4;border:2px solid #2a2a2a;padding:10px;display:flex;gap:8px';
+  ['Q','R','B','N'].forEach(tp=>{const btn=document.createElement('div');btn.style.cssText='width:64px;height:64px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #2a2a2a;background:#f2ede4';
+    btn.appendChild(mkImg(cl+tp));btn.onmouseenter=()=>btn.style.background='rgba(140,200,100,0.4)';btn.onmouseleave=()=>btn.style.background='#f2ede4';
+    btn.onclick=()=>{board[sq]=cl+tp;ov.remove();turn=turn==='w'?'b':'w';check()};box.appendChild(btn)});
+  ov.appendChild(box);document.body.appendChild(ov)}
+init();
+</script>
+</body>
+</html>
